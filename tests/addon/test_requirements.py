@@ -88,3 +88,19 @@ def test_delete_part_drops_its_requirements(plate, doc):
     ok("add_requirement", part="Plate", expr="thickness >= 5")
     assert ok("delete_object", part="Plate")["removed_requirements"] == ["R1"]
     assert ok("list_requirements")["requirements"] == []
+
+
+def test_requirements_follow_undo_redo_and_delete(plate, doc):
+    """Requirements live on the part, so FreeCAD's own undo/redo and delete keep them consistent."""
+    ok("add_requirement", part="Plate", expr="thickness >= 4")
+    assert len(requirements.load(doc)) == 1
+    ok("undo")
+    assert requirements.load(doc) == []
+    ok("redo")
+    assert [r["expr"] for r in requirements.load(doc)] == ["thickness >= 4"]
+    ok("delete_object", part="Plate")
+    assert requirements.load(doc) == []
+    ok("undo")
+    assert [r["id"] for r in requirements.load(doc)] == ["R1"]
+    e = err("set_parameters", part="Plate", values={"thickness": 3})
+    assert e["code"] == "REQUIREMENT_VIOLATED"

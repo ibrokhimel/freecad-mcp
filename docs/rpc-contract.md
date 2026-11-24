@@ -53,8 +53,8 @@ This file is the single source of truth shared by the addon (`addon/AIBridge`) a
 - Derived values available to requirements and state: `bbox_x, bbox_y, bbox_z, volume, hole_count`,
   plate: `hole_edge_clearance = hole_inset - hole_diameter/2`, `hole_spacing_x`, `hole_spacing_y`,
   cylinder: `wall_thickness = (diameter - bore_diameter)/2` (if bore > 0).
-- Requirements are stored as JSON in the document (`doc.Meta["AIBridge.requirements"]`), so they
-  survive save/reopen: `{"id": "R1", "part": "Plate", "expr": "hole_edge_clearance >= 5", "description": "…"}`.
+- Requirements are stored as JSON in a hidden `AIRequirements` string property on the constrained part,
+  so they survive save/reopen and follow FreeCAD undo/redo and delete: `{"id": "R1", "part": "Plate", "expr": "hole_edge_clearance >= 5", "description": "…"}`.
   `expr` uses parameter/derived names, numbers, `+ - * / ( ) < <= > >= == != and or not`, `min max abs`.
   Evaluated with a whitelisted AST evaluator — never `eval`.
 
@@ -112,3 +112,13 @@ ActivityEntry= {id, time, method, label, params, status:"ok"|"error"|"rejected",
 ```
 `features` for a plate example: `[{role:"base_plate", description:"100 × 60 × 5 mm"},
 {role:"mounting_holes", description:"4 × Ø6.6 through, 8 mm from edges"}, {role:"rounded_corners", description:"R5 vertical edges"}]`.
+
+## Additions agreed after the parallel build
+- `dispatcher.dispatch(method, params, req_id=None)` returns the full response including `id`.
+- `delete_object` also returns `removed_requirements`; `undo`/`redo` also return `steps` and `message`.
+- Read-only calls are logged too (except `ping`, `get_activity_log`) without `action_id`.
+- Manual edits detected before an AI call are logged once as `method="manual_edit"`, `source="manual"`.
+- `get_design_state` works with no document (`document: null`) — used by Task 2 ("which project is open").
+- `details.violations` is a list of `ReqStatus`. `new_document` returns `{document: DocumentInfo}`.
+- `position`: plates and boxes = min corner; cylinders = centre of the bottom face.
+- `AIBRIDGE_OUTPUT_DIR` overrides the default save/export directory.

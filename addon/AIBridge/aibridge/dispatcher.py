@@ -190,7 +190,7 @@ def _rollback(doc, in_transaction: bool, saved_reqs: str | None) -> None:
     try:
         doc.abortTransaction()
         if saved_reqs is not None:
-            requirements.restore_raw(doc, saved_reqs)  # Meta is not part of the undo transaction
+            requirements.restore_raw(doc, saved_reqs)  # belt and braces; abortTransaction already reverts the property
         doc.recompute()
     except Exception:  # noqa: BLE001 - a failing rollback must not hide the original error
         pass

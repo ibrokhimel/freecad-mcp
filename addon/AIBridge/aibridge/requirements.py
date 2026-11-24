@@ -1,7 +1,9 @@
 """Design requirements: small boolean expressions over a part's parameters and derived values.
 
-Stored as JSON in ``doc.Meta["AIBridge.requirements"]`` so they are saved inside the .FCStd file and
-survive reopening. Expressions are evaluated with a whitelisted AST walker — never ``eval`` — because
+Stored as JSON in a hidden ``AIRequirements`` string property on the part they constrain. Being a
+normal object property means they are saved inside the .FCStd file, follow FreeCAD's own undo/redo
+(including Ctrl+Z in the GUI), and disappear / come back together with the part on delete / undo.
+(``doc.Meta`` was tried first, but Meta changes are not recorded in undo transactions.) Expressions are evaluated with a whitelisted AST walker — never ``eval`` — because
 they come from an AI client and must not be able to run code.
 """
 from __future__ import annotations
@@ -13,7 +15,6 @@ import operator
 from . import parts
 from .protocol import INVALID_PARAMS, NOT_FOUND, REQUIREMENT_VIOLATED, BridgeError
 
-META_KEY = "AIBridge.requirements"
 
 _BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 _CMP = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
@@ -151,33 +152,55 @@ def status(doc, req: dict) -> dict:
 # Storage
 # ---------------------------------------------------------------------------------------------
 
-def load(doc) -> list[dict]:
-    raw = doc.Meta.get(META_KEY, "")
-    if not raw:
-        return []
+PROP = "AIRequirements"
+
+
+def _holders(doc):
+    return [o for o in doc.Objects if PROP in o.PropertiesList]
+
+
+def _read(obj) -> list[dict]:
     try:
-        data = json.loads(raw)
+        data = json.loads(getattr(obj, PROP) or "[]")
         return data if isinstance(data, list) else []
     except ValueError:
         return []
 
 
+def load(doc) -> list[dict]:
+    """All requirements in the document, ordered by id number."""
+    reqs = [r for o in _holders(doc) for r in _read(o)]
+    return sorted(reqs, key=lambda r: int(r["id"][1:]) if r["id"][1:].isdigit() else 0)
+
+
 def save(doc, reqs: list[dict]) -> None:
-    meta = dict(doc.Meta)
-    meta[META_KEY] = json.dumps(reqs, ensure_ascii=False)
-    doc.Meta = meta  # Meta is a whole-dict property; item assignment would be lost
+    """Write requirements back onto their parts; only properties that change are touched."""
+    by_part: dict[str, list[dict]] = {}
+    for r in reqs:
+        by_part.setdefault(r["part"], []).append(r)
+    names = {o.Name for o in _holders(doc)} | set(by_part)
+    for name in names:
+        obj = doc.getObject(name)
+        if obj is None:
+            continue
+        value = json.dumps(by_part.get(name, []), ensure_ascii=False) if by_part.get(name) else ""
+        if PROP not in obj.PropertiesList:
+            if not value:
+                continue
+            obj.addProperty("App::PropertyString", PROP, "AI", "Design requirements (managed by AI Bridge)")
+            obj.setEditorMode(PROP, 2)  # hidden in the Property editor
+        if getattr(obj, PROP) != value:
+            setattr(obj, PROP, value)
 
 
 def raw(doc) -> str:
-    """The stored JSON as-is (the dispatcher restores it when it rolls a change back)."""
-    return doc.Meta.get(META_KEY, "")
+    """All requirements as JSON (the dispatcher restores this if a rollback misses anything)."""
+    return json.dumps(load(doc), ensure_ascii=False, sort_keys=True)
 
 
 def restore_raw(doc, value: str) -> None:
     if raw(doc) != value:
-        meta = dict(doc.Meta)
-        meta[META_KEY] = value
-        doc.Meta = meta
+        save(doc, json.loads(value or "[]"))
 
 
 def list_status(doc, part: str | None = None) -> list[dict]:

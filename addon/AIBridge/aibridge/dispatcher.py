@@ -8,6 +8,7 @@ Must be called on the FreeCAD main thread (the server queues requests there).
 from __future__ import annotations
 
 import json
+import os
 import traceback
 from dataclasses import dataclass
 from typing import Any
@@ -65,6 +66,8 @@ def _load_handlers() -> None:
         from . import view  # noqa: F401
     except Exception:  # noqa: BLE001 - missing or GUI-only; get_view then reports UNKNOWN_METHOD
         pass
+    if os.environ.get("AIBRIDGE_TEST_HOOKS") == "1":
+        from . import testhooks  # noqa: F401 - end-to-end tests only, see testhooks.py
 
 
 def _run_read_only(spec: registry.MethodSpec, params: dict, req_id: Any) -> dict:

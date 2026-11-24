@@ -68,6 +68,11 @@ Web pages were not relied on; numbers below come from the code and the API.
    *what the AI did* or how to revert one step.
 
 ## Our contribution (positioning)
+
+> Update after the build: the parts were finally implemented as `Part::FeaturePython` objects with
+> parameter properties instead of PartDesign + Spreadsheet (see `docs/decisions.md` and
+> `docs/PLAN.md` §12). The positioning below is unchanged.
+
 A **design-intent layer** on top of FreeCAD:
 - Small set of high-level, parametric part tools (plate with hole pattern, tube/cylinder, box,
   fillet, set parameter) built as PartDesign bodies driven by a Spreadsheet.

@@ -177,8 +177,8 @@ Details, coverage per file and bug history: [`docs/testing.md`](docs/testing.md)
 
 | Layer | Command | Result |
 |---|---|---|
-| Addon + transport, headless in FreeCAD's own Python 3.11 | `scripts/run_tests.ps1` | **103 passed, 1 skipped.** The skip is by design: one test only runs when the dispatcher is absent. |
-| MCP server against a fake TCP bridge | `scripts/run_tests.ps1` | **53 passed** |
+| Addon + transport, headless in FreeCAD's own Python 3.11 | `scripts/run_tests.ps1` | **106 passed, 1 skipped.** The skip is by design: one test only runs when the dispatcher is absent. |
+| MCP server against a fake TCP bridge | `scripts/run_tests.ps1` | **55 passed** |
 | End-to-end: real FreeCAD GUI + real MCP server over stdio, scripted tool calls | `scripts/run_e2e.ps1` | **15/15 steps** as expected: [transcript](docs/e2e-transcript.md), [screenshots](docs/screenshots/) |
 | Live natural-language session: Claude Code headless + real FreeCAD | `demo/nl_session.sh` | **8/8 turns correct**, ≈ $0.58 total: [transcript](docs/nl-session-claude-code.md) |
 

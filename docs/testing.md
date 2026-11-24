@@ -33,8 +33,8 @@ MCP_CONFIG=freecad-mcp.json bash demo/nl_session.sh docs/nl-session-claude-code.
 
 | Suite | Result |
 |---|---|
-| Addon + transport (`tests/addon`, `tests/transport`) | **103 passed, 1 skipped** |
-| MCP server (`tests/mcp`) | **53 passed** |
+| Addon + transport (`tests/addon`, `tests/transport`) | **106 passed, 1 skipped** |
+| MCP server (`tests/mcp`) | **55 passed** |
 | End-to-end GUI run | **15/15 steps as expected**: [`e2e-transcript.md`](e2e-transcript.md) |
 | Live NL session | **8/8 turns correct**, ≈ $0.58 total model cost: [`nl-session-claude-code.md`](nl-session-claude-code.md) |
 
@@ -150,3 +150,29 @@ The unit suites passed while each of these bugs existed. They only appeared when
   - The confirmation dialog for *Allow code execution*.
   - The *Pause AI* button clicked by hand. Pausing is covered at dispatcher level by `test_paused_rejects_mutations`.
   - A Property-editor edit typed by a person. The same diff path is covered by the test hook and by `test_state_export.py`.
+
+## Final code review (2026-11-24)
+
+After integration, a separate review agent read the whole codebase. 12 findings: each one was
+checked by the integrator, 10 were fixed in commit `d50c807`, and 2 were rejected after testing them
+against FreeCAD 1.1.4:
+
+| Finding | Outcome |
+|---|---|
+| MCP client could resend a mutating request after a dropped connection (duplicate parts) | Fixed: only read-only calls are retried; reused connections are probed with `ping` first. Tests `test_mutating_call_is_never_sent_twice_when_connection_drops`, `test_mutating_call_after_freecad_restart_reconnects_before_sending` |
+| Client timeout (30 s) shorter than the addon's queue wait (120 s) | Fixed: default 130 s |
+| A failed rollback was reported as "model unchanged" | Fixed: error says the rollback failed and asks the AI to re-read the state |
+| `delete_object` did not validate objects built on the deleted part | Fixed: dependents are validated; a broken result is rolled back |
+| `save_document` turned `rev 2.5` into `rev 2.FCStd` (could overwrite) | Fixed for save and export; test `test_save_appends_suffix_instead_of_replacing` |
+| Panel requirements refresh crashed with no document open | Fixed: `NO_DOCUMENT` |
+| Full-document snapshot on every `ping` | Fixed: skipped for `ping` / `get_activity_log` |
+| Overflow / deep nesting in requirement expressions escaped as `INTERNAL` | Fixed; test `test_pathological_expressions_give_clean_errors` |
+| NaN / inf screenshot size | Fixed |
+| Test hook ignored "Pause AI" | Fixed (hook stays env-gated and test-only) |
+| Second `Plate` resolved to the first by label | Rejected: FreeCAD 1.1.4 makes labels unique (`Plate001`) |
+| `undo` reported the oldest step names | Rejected: `UndoNames` is newest-first (checked) |
+
+Known and accepted: `get_view` pumps Qt events while waiting for the camera animation, so a panel
+button clicked during those ≤2 s runs mid-call. The server queue itself cannot re-enter.
+
+The full suites and the E2E run were repeated after these fixes: 106 + 55 tests passed, E2E 15/15.

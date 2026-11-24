@@ -1,6 +1,6 @@
 # Task 1 — FreeCAD Natural Language & MCP Integration
 
-> **Status: Complete.** All required demonstrations work against a real FreeCAD 1.1.4 GUI. The demo video is not recorded yet. See [Limitations](#limitations-and-incomplete-functionality).
+> **Status: Complete.** All required demonstrations work against a real FreeCAD 1.1.4 GUI. See [Limitations](#limitations-and-incomplete-functionality).
 
 You describe a part in plain language to Claude (Desktop or Code). Claude calls our **MCP server**, which drives a running FreeCAD through our **AI Bridge addon**. The addon builds **parametric** parts, so later edits keep holes, fillets and stored requirements. Every AI change is one undo step: it is validated, checked against your stated requirements and rolled back if it breaks something. It also appears live in an **AI Activity** panel inside FreeCAD. You can edit the model by hand at any time. On its next turn the AI sees exactly what you changed and builds on it.
 
@@ -71,7 +71,7 @@ flowchart TB
 
 ## Demo
 
-- **Video:** _not recorded yet — link to be added here_ (`TODO: video link`).
+- **Video:** [`demo/video/demo.mp4`](demo/video/demo.mp4) (1:42, no audio). It is built automatically from a real run: after every MCP tool call, FreeCAD grabs its own main window (`scripts/run_e2e.ps1`), and `demo/make_video.py` adds the user request and the AI's result line as captions. Manual steps are simulated with the test-only hook. A narrated live recording with Claude Desktop can follow `demo/demo-script.md`.
 - **Live demo script (≈5 min, 12 steps, each mapped to a requirement):** [`demo/demo-script.md`](demo/demo-script.md).
 - **Recorded evidence you can read now:**
   - [`docs/nl-session-claude-code.md`](docs/nl-session-claude-code.md): a real model (Claude Code headless) handles the brief's example requests. The prompts were scripted. Every tool choice and reply is the model's own.
@@ -223,13 +223,13 @@ All code in `addon/` and `mcp_server/` (and `tests/`, `scripts/`, `demo/`) was w
 - **In the E2E test, the manual edits and the selection are simulated** through a test-only hook (`AIBRIDGE_TEST_HOOKS=1`) that changes the document like the Property editor would. The live NL session did not include manual edits. A real Property-editor edit uses the same snapshot diff (covered by `tests/addon/test_state_export.py`), but no recorded run shows one yet.
 - **No chat inside FreeCAD.** The conversation happens in Claude Desktop or Claude Code. The panel shows actions, not chat.
 - **Tested on Windows 11 only.** The paths for Linux and macOS exist in the code but were not tested.
-- **The demo video is not recorded yet.**
+- **The demo video is generated from captured frames, not a narrated screen recording.** It shows the real FreeCAD window after each tool call, but no human typing into Claude Desktop.
 
 ## Next steps
 
 | Improvement | Estimate |
 |---|---|
-| Record the demo video, following `demo/demo-script.md` | 1 h |
+| Record a narrated live demo with Claude Desktop, following `demo/demo-script.md` | 1 h |
 | More part kinds (bracket, flange, enclosure), then a generic "base + features" graph (holes at arbitrary positions, pockets, patterns) | 1–2 days |
 | Sketch-based features via PartDesign, using rule-based edge selection to survive topological naming | 2–3 days |
 | Requirements across parts (alignment, clearance) and assemblies | 2–3 days |

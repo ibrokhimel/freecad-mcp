@@ -15,3 +15,5 @@ build/
 demo/output/
 .claude/worktrees/
 .venv-fc/
+demo/video/frames/
+demo/video/composed/

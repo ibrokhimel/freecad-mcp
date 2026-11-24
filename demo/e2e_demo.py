@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -27,6 +28,19 @@ from freecad_ai_mcp.bridge_client import BridgeClient
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "docs" / "screenshots"
 OUT_MD = ROOT / "docs" / "e2e-transcript.md"
+# With E2E_FRAMES=1, FreeCAD grabs its own main window after every call (no desktop recording, so
+# nothing else on the screen is captured); demo/make_video.py turns the frames into the demo MP4.
+FRAMES = ROOT / "demo" / "video" / "frames" if os.environ.get("E2E_FRAMES") == "1" else None
+_frames: list[dict] = []
+
+
+def grab_frame(user: BridgeClient, step: int, request: str, action: str, result: str, status: str) -> None:
+    if FRAMES is None:
+        return
+    path = FRAMES / f"{len(_frames):03d}.png"
+    user.call("_grab_window", {"path": str(path)})  # not logged, so the panel in the video stays clean
+    _frames.append({"file": path.name, "step": step, "request": request, "action": action,
+                    "result": result, "status": status})
 
 # (user request, [(tool, args)], expectation) — "USER:" entries are manual actions in FreeCAD.
 STEPS = [
@@ -89,6 +103,10 @@ async def main() -> int:
           "the MCP tool calls, and the exact text returned to the AI.", ""]
     failures = 0
     shot_no = 0
+    if FRAMES is not None:
+        FRAMES.mkdir(parents=True, exist_ok=True)
+        for old in FRAMES.glob("*.png"):
+            old.unlink()
     async with Client(params, read_timeout_seconds=200) as client:
         tools = await client.list_tools()
         md += [f"MCP server exposes {len(tools.tools)} tools: " +
@@ -100,6 +118,8 @@ async def main() -> int:
                 if tool == "_user":
                     resp = user.call("_simulate_user", args)
                     md += [f"*(manual action in FreeCAD, not an MCP call)* → {resp.result}", ""]
+                    if not request.startswith("(evidence)"):
+                        grab_frame(user, n, request, "manual action in FreeCAD", "", "manual")
                     continue
                 res = await client.call_tool(tool, args)
                 is_err = bool(res.is_error)
@@ -120,6 +140,8 @@ async def main() -> int:
                 if "![" in body:
                     md += ["", "![" + body.split("![", 1)[1]]
                 md.append("")
+                first = body.split("\n", 1)[0]
+                grab_frame(user, n, request, tool, first, "error" if is_err else "ok")
             if expect == "error":
                 last_err = is_err
                 step_failed = not last_err
@@ -127,6 +149,8 @@ async def main() -> int:
                        f"{'PASS' if last_err else 'FAIL'}", ""]
             failures += step_failed
             print(f"step {n:2d}: {'FAIL' if step_failed else 'ok'}  {request[:70]}")
+    if FRAMES is not None:
+        (FRAMES / "frames.json").write_text(json.dumps(_frames, ensure_ascii=False, indent=1), encoding="utf-8")
     user.close()
     md += ["## Result", "", f"{len(STEPS) - failures}/{len(STEPS)} steps behaved as expected.", ""]
     OUT_MD.write_text("\n".join(md), encoding="utf-8")

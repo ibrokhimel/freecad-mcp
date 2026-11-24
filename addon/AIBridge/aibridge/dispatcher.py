@@ -20,7 +20,7 @@ from .protocol import (AI_PAUSED, CODE_EXECUTION_DISABLED, GEOMETRY_FAILED, GUI_
                        REQUIREMENT_VIOLATED, UNKNOWN_METHOD, BridgeError, error_response, ok_response)
 
 # Read-only calls that would only add noise to the activity panel.
-_QUIET = {"ping", "get_activity_log"}
+_QUIET = {"ping", "get_activity_log", "_grab_window"}
 # Errors that mean "the user's settings said no", shown differently in the panel.
 _REJECTED = {AI_PAUSED, CODE_EXECUTION_DISABLED}
 

@@ -15,7 +15,7 @@ from .protocol import AI_PAUSED, BridgeError
 from .registry import method
 
 
-@method("_simulate_user", needs_document=False, label="Simulated user action (test hook)")
+@method("_simulate_user", needs_document=False, label="User action in FreeCAD (simulated for testing)")
 def simulate_user(params: dict) -> dict:
     # Read-only methods skip the dispatcher's pause check, so honour "Pause AI" here explicitly.
     if activity.log.paused:
@@ -34,3 +34,13 @@ def simulate_user(params: dict) -> dict:
         App.ActiveDocument.recompute()
         App.ActiveDocument.commitTransaction()
     return {"done": True}
+
+
+@method("_grab_window", needs_document=False, label="Grab window (test hook)")
+def grab_window(params: dict) -> dict:
+    """Save a picture of the FreeCAD main window (demo video frames). Not logged: see dispatcher._QUIET."""
+    import FreeCADGui as Gui
+
+    Gui.updateGui()
+    ok = Gui.getMainWindow().grab().save(str(params["path"]))
+    return {"saved": bool(ok)}

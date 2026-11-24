@@ -16,6 +16,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 
 $env:AIBRIDGE_TEST_HOOKS = "1"
 $env:AIBRIDGE_OUTPUT_DIR = $out
+$env:E2E_FRAMES = "1"
 $fc = Start-Process -FilePath (Join-Path $FreeCADBin "freecad.exe") -PassThru
 try {
     $deadline = (Get-Date).AddSeconds(60)
@@ -29,7 +30,7 @@ try {
     $code = $LASTEXITCODE
     Pop-Location
 } finally {
-    Remove-Item Env:AIBRIDGE_TEST_HOOKS, Env:AIBRIDGE_OUTPUT_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:AIBRIDGE_TEST_HOOKS, Env:AIBRIDGE_OUTPUT_DIR, Env:E2E_FRAMES -ErrorAction SilentlyContinue
     if (-not $fc.HasExited) { Stop-Process -Id $fc.Id -Force }
 }
 exit $code

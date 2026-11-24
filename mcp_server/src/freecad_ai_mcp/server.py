@@ -260,7 +260,9 @@ def build_server(client: BridgeClient | None = None) -> MCPServer:
         """Create a parametric cylinder standing on the XY plane: solid rod/disc, or hollow tube/ring/
         bushing when bore_diameter > 0 ("cylinder with a hollow center"). If the user does not give the
         hole size, pick a sensible bore and say which wall thickness that leaves. Edit later with
-        set_parameters (diameter, height, bore_diameter, edge_fillet)."""
+        set_parameters (diameter, height, bore_diameter, edge_fillet). position is the centre of the
+        bottom face (plates and boxes use their min corner instead), so to place a tube next to a
+        100 mm plate at the origin use e.g. position [100 + gap + diameter/2, width/2, 0]."""
         return run("create_cylinder", {
             "diameter": diameter, "height": height, "bore_diameter": bore_diameter,
             "edge_fillet": edge_fillet, "name": name, "position": position,

@@ -1,0 +1,27 @@
+[project]
+name = "freecad-ai-mcp"
+version = "0.1.0"
+description = "MCP server that lets an AI assistant design parts in FreeCAD through the AI Bridge addon"
+readme = "README.md"
+authors = [
+    { name = "FlowPy", email = "ilmcpe22@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.3.0",
+]
+
+[project.scripts]
+freecad-ai-mcp = "freecad_ai_mcp.server:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["../tests/mcp"]

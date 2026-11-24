@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "freecad": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "C:\\Users\\User\\Documents\\gvera\\01-freecad-mcp\\mcp_server",
+        "run",
+        "freecad-ai-mcp"
+      ]
+    }
+  }
+}

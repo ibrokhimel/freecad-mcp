@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+*.key
+node_modules/
+__pycache__/
+.venv/
+venv/
+dist/
+build/
+*.log
+.pytest_cache/
+*.FCStd1
+*.FCBak
+demo/output/
+.claude/worktrees/

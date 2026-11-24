@@ -389,12 +389,21 @@ def create_part(doc, kind: str, name: str, params: dict, position=(0.0, 0.0, 0.0
     return obj
 
 
+def exact_bbox(shape):
+    """Bounding box from the exact geometry. ``Shape.BoundBox`` uses the display mesh once the GUI has
+    tessellated the shape (a Ø40 tube then measured 39.907 mm), which is wrong for a dimension query."""
+    try:
+        return shape.optimalBoundingBox(False, False)
+    except Exception:  # noqa: BLE001 - very old builds; fall back to the fast box
+        return shape.BoundBox
+
+
 def derived(obj) -> dict[str, float]:
     """Values computed from the parameters/shape, usable in requirements (names in the contract)."""
     out: dict[str, float] = {}
     shape = getattr(obj, "Shape", None)
     if shape is not None and not shape.isNull():
-        bb = shape.BoundBox
+        bb = exact_bbox(shape)
         out.update(bbox_x=round(bb.XLength, 6), bbox_y=round(bb.YLength, 6), bbox_z=round(bb.ZLength, 6),
                    volume=round(shape.Volume, 6))
     if not is_ai_part(obj):

@@ -29,7 +29,7 @@ def bbox(obj) -> dict | None:
     shape = _shape(obj)
     if shape is None:
         return None
-    bb = shape.BoundBox
+    bb = parts.exact_bbox(shape)
     r = lambda v: round(v, _ROUND)  # noqa: E731
     return {"xmin": r(bb.XMin), "ymin": r(bb.YMin), "zmin": r(bb.ZMin), "xmax": r(bb.XMax), "ymax": r(bb.YMax),
             "zmax": r(bb.ZMax), "x": r(bb.XLength), "y": r(bb.YLength), "z": r(bb.ZLength)}

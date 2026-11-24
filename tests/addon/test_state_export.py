@@ -49,3 +49,11 @@ def test_export_default_path_and_subset(plate, doc, tmp_path):
 def test_export_errors(doc):
     assert err("export", format="dwg")["code"] == "INVALID_PARAMS"
     assert "nothing to export" in err("export", format="step")["message"]
+
+
+def test_bbox_is_exact_after_display_tessellation(doc):
+    """The GUI meshes shapes for display; dimensions must still come from exact geometry."""
+    ok("create_cylinder", diameter=40, height=60, bore_diameter=20, name="Tube")
+    doc.getObject("Tube").Shape.tessellate(0.5)
+    info = ok("get_object_info", part="Tube")
+    assert info["bbox"]["x"] == 40 and info["bbox"]["y"] == 40 and info["bbox"]["z"] == 60

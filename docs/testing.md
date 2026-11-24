@@ -176,3 +176,17 @@ Known and accepted: `get_view` pumps Qt events while waiting for the camera anim
 button clicked during those ≤2 s runs mid-call. The server queue itself cannot re-enter.
 
 The full suites and the E2E run were repeated after these fixes: 106 + 55 tests passed, E2E 15/15.
+
+## Final smoke test (2026-11-25)
+
+After the review fixes and the demo-video pipeline:
+
+- `scripts/run_tests.ps1`: addon + transport **106 passed, 1 skipped**; MCP server **55 passed**.
+- `scripts/run_e2e.ps1`: **15/15** steps against the real FreeCAD GUI; frames captured for `demo/video/demo.mp4`.
+- `freecad-ai-mcp --check` against a freshly started FreeCAD: reachable, GUI, 1.1.4.
+- Live single-turn session, Claude Code headless with **Sonnet**: "Create a hollow cylinder 30 mm
+  diameter, 40 mm tall with a 12 mm bore in a new document called Smoke, show me a top view, save the
+  project and export it as STL." The model called `new_document`, `create_cylinder`,
+  `get_view(direction="top")`, `save_document()`, `export(format="stl")`. No path was invented:
+  files went to the default `~/Documents/FreeCAD-AI/` (the fix from `b87f396`), and the top view showed
+  the ring correctly (camera-animation fix).

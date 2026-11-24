@@ -3,7 +3,7 @@ import math
 
 import FreeCAD as App
 import pytest
-from conftest import call, err, ok
+from addon_helpers import call, err, ok
 
 from aibridge import activity
 

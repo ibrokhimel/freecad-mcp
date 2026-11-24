@@ -1,7 +1,7 @@
 """Requirement registry: safe evaluation, rollback on violation, persistence in the .FCStd file."""
 import FreeCAD as App
 import pytest
-from conftest import err, ok
+from addon_helpers import err, ok
 
 from aibridge import requirements
 

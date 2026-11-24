@@ -17,21 +17,7 @@ import FreeCAD as App  # noqa: E402
 from aibridge import activity, dispatcher, state  # noqa: E402
 
 
-def call(method: str, **params) -> dict:
-    """Dispatch like the RPC server does and return the full response dict."""
-    return dispatcher.dispatch(method, params, req_id=1)
-
-
-def ok(method: str, **params):
-    resp = call(method, **params)
-    assert resp["ok"], f"{method} failed: {resp.get('error')}"
-    return resp["result"]
-
-
-def err(method: str, **params) -> dict:
-    resp = call(method, **params)
-    assert not resp["ok"], f"{method} unexpectedly succeeded: {resp.get('result')}"
-    return resp["error"]
+from addon_helpers import call, err, ok  # noqa: E402,F401
 
 
 @pytest.fixture(autouse=True)

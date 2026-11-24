@@ -1,6 +1,6 @@
 """Manual-change detection and file export."""
 import pytest
-from conftest import err, ok
+from addon_helpers import err, ok
 
 
 def test_manual_parameter_change_is_reported(plate, doc):

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
+  <name>AI Bridge</name>
+  <description>Lets an AI assistant design in FreeCAD through MCP: parametric parts, requirement checks, screenshots, export, and a live AI Activity panel with pause and undo.</description>
+  <version>0.1.0</version>
+  <date>2026-11-24</date>
+  <maintainer email="ilmcpe22@gmail.com">FlowPy</maintainer>
+  <license>MIT</license>
+  <icon>aibridge/resources/aibridge.svg</icon>
+  <freecadmin>1.0.0</freecadmin>
+  <pythonmin>3.10</pythonmin>
+  <tag>AI</tag>
+  <tag>MCP</tag>
+  <tag>automation</tag>
+
+  <content>
+    <other>
+      <name>AI Bridge</name>
+      <description>RPC server, AI Activity dock panel and toolbar (available in every workbench).</description>
+      <subdirectory>./</subdirectory>
+      <icon>aibridge/resources/aibridge.svg</icon>
+      <freecadmin>1.0.0</freecadmin>
+    </other>
+  </content>
+</package>

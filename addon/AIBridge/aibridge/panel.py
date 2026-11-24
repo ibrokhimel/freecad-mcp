@@ -200,6 +200,10 @@ class ActivityPanel(QtWidgets.QWidget):
         self.chk_code.setToolTip("Lets the AI run arbitrary Python inside FreeCAD (execute_code).\n"
                                  "Warning: code can read/write any file your user account can. "
                                  "Off by default; normal modelling never needs it.")
+        # Explicit indicator: FreeCAD's dark stylesheets draw the default box almost invisible.
+        self.chk_code.setStyleSheet(
+            "QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid #9ca3af; border-radius: 3px; }"
+            "QCheckBox::indicator:checked { background: #dc2626; border-color: #dc2626; }")
         self.chk_code.toggled.connect(self._set_code_execution)
         root.addWidget(self.chk_code)
 

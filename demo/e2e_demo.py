@@ -69,6 +69,9 @@ STEPS = [
     ("Save the project and export the completed design as STEP and STL.",
      [("save_document", {}), ("export", {"format": "step"}), ("export", {"format": "stl"}),
       ("get_activity_log", {"limit": 30})], "ok"),
+    ("(evidence) capture the whole FreeCAD window with the AI Activity panel",
+     [("_user", {"code": "Gui.SendMsgToActiveView('ViewFit')\n"
+                         f"Gui.getMainWindow().grab().save(r'{SHOTS / 'e2e-freecad-window.png'}')"})], "ok"),
 ]
 
 

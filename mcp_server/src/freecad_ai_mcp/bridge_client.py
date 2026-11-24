@@ -34,6 +34,11 @@ INSTALL_HINT = (
     "`powershell -ExecutionPolicy Bypass -File scripts/install_addon.ps1`, then restart FreeCAD; "
     "the 'AI Activity' panel shows the bridge status)."
 )
+BUSY_HINT = (
+    "FreeCAD may be busy (a modal dialog is open or a long recompute is running). Check the FreeCAD "
+    "window, then try again; the request may still complete, so call get_design_state before retrying "
+    "a modification."
+)
 
 
 def discovery_path() -> Path:
@@ -91,7 +96,12 @@ def load_discovery(path: Path | None = None) -> Discovery:
 
 
 class BridgeUnavailable(Exception):
-    """FreeCAD (with the addon) cannot be reached. The message is meant for the end user."""
+    """FreeCAD (with the addon) cannot be reached. ``message``/``hint`` are meant for the end user."""
+
+    def __init__(self, message: str, hint: str = INSTALL_HINT):
+        super().__init__(f"{message} {hint}".strip())
+        self.message = message
+        self.hint = hint
 
 
 class BridgeCallError(Exception):
@@ -136,6 +146,10 @@ class BridgeClient:
         self._ids = itertools.count(1)
         self.discovery: Discovery = load_discovery(discovery_file)
 
+    @property
+    def discovery_file(self) -> Path:
+        return self._discovery_file or discovery_path()
+
     # -- connection management -------------------------------------------------------------
     def _connect(self) -> None:
         self.discovery = load_discovery(self._discovery_file)  # token may have changed
@@ -145,7 +159,7 @@ class BridgeClient:
         except OSError as exc:
             self._sock = None
             raise BridgeUnavailable(
-                f"FreeCAD is not reachable at {d.host}:{d.port} ({exc.strerror or exc}). {INSTALL_HINT}"
+                f"FreeCAD is not reachable at {d.host}:{d.port} ({exc.strerror or exc})."
             ) from exc
         self._buf = b""
 
@@ -216,8 +230,8 @@ class BridgeClient:
         except TimeoutError as exc:  # socket.timeout is TimeoutError on 3.10+
             self.close()
             raise BridgeUnavailable(
-                f"FreeCAD did not answer '{method}' within {timeout:.0f} s. It may be busy (a modal dialog "
-                "open, a long recompute) — check the FreeCAD window, then try again."
+                f"FreeCAD did not answer '{method}' within {timeout:.0f} s.",
+                hint=BUSY_HINT,
             ) from exc
         except BridgeUnavailable:
             raise
@@ -230,12 +244,12 @@ class BridgeClient:
             raise
         except TimeoutError as exc:
             self.close()
-            raise BridgeUnavailable(f"FreeCAD did not answer '{method}' within {timeout:.0f} s.") from exc
+            raise BridgeUnavailable(f"FreeCAD did not answer '{method}' within {timeout:.0f} s.", hint=BUSY_HINT) from exc
         except (OSError, ValueError) as exc:
             self.close()
             d = self.discovery
             raise BridgeUnavailable(
-                f"Lost the connection to FreeCAD at {d.host}:{d.port} ({exc}). {INSTALL_HINT}"
+                f"Lost the connection to FreeCAD at {d.host}:{d.port} ({exc})."
             ) from exc
 
 

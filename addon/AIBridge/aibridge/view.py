@@ -42,8 +42,10 @@ def get_view(params: dict) -> dict:
 
     view = _active_3d_view()
     getattr(view, DIRECTIONS[direction])()
+    _wait_for_camera(view)
     if fit:
         view.fitAll()
+        _wait_for_camera(view)
 
     fd, path = tempfile.mkstemp(prefix="aibridge_view_", suffix=".png")
     os.close(fd)
@@ -61,6 +63,34 @@ def get_view(params: dict) -> dict:
     if not data:
         raise BridgeError(protocol.INTERNAL, "FreeCAD rendered an empty image.")
     return {"png_base64": base64.b64encode(data).decode("ascii"), "width": width, "height": height}
+
+
+def _wait_for_camera(view, timeout_s: float = 2.0) -> None:
+    """FreeCAD animates camera changes when navigation animations are enabled, and viewTop() returns
+    immediately. Capturing right away produced an angled image when a top view was requested (seen in
+    a live Claude session), so pump Qt events until the camera orientation stops changing."""
+    import time
+
+    try:
+        from PySide import QtCore, QtGui
+    except ImportError:  # pragma: no cover - GUI only
+        return
+    app = QtGui.QApplication.instance() if hasattr(QtGui, "QApplication") else QtCore.QCoreApplication.instance()
+    if app is None:
+        return
+    deadline = time.monotonic() + timeout_s
+    last, stable = None, 0
+    while time.monotonic() < deadline:
+        app.processEvents()
+        try:
+            q = tuple(round(c, 6) for c in view.getCameraOrientation().Q)
+        except Exception:  # noqa: BLE001 - camera API missing: nothing to wait for
+            return
+        stable = stable + 1 if q == last else 0
+        if stable >= 3:  # unchanged over ~3 polls → animation finished
+            return
+        last = q
+        time.sleep(0.03)
 
 
 def _size(params: dict, key: str, default: int) -> int:

@@ -394,7 +394,7 @@ def build_server(client: BridgeClient | None = None) -> MCPServer:
             Field(description="step = CAD exchange (default choice); stl/obj = 3D printing/meshes; iges; brep."),
         ] = "step",
         path: Annotated[
-            str | None, Field(description="Absolute output file path. Omit for a default next to the document.")
+            str | None, Field(description="Absolute output file path or folder. Omit unless the user names a location: the default is next to the saved .FCStd, else ~/Documents/FreeCAD-AI. Never invent a path from your own working directory.")
         ] = None,
         parts: Annotated[
             list[str] | None, Field(description="Names of parts to export. Omit to export all parts.")

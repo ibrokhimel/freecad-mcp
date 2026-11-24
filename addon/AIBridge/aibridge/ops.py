@@ -403,7 +403,10 @@ def export(params: dict) -> Outcome:
         if path.is_dir() or not path.suffix:
             path = path / f"{_safe_filename(doc.Label)}{ext}"
     else:
-        path = output_dir() / f"{_safe_filename(doc.Label)}{ext}"
+        # Next to the saved .FCStd if there is one (users expect exports beside the project), else the
+        # default output folder.
+        base = Path(doc.FileName).parent if doc.FileName else output_dir()
+        path = base / f"{_safe_filename(doc.Label)}{ext}"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         _write(fmt, objs, path)

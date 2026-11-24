@@ -18,7 +18,8 @@ import FreeCAD as App
 
 from . import activity, parts, requirements, state
 from .dispatcher import Outcome
-from .protocol import (CODE_EXECUTION_DISABLED, GEOMETRY_FAILED, INVALID_PARAMS, IO_ERROR, NOT_FOUND, BridgeError)
+from .protocol import (CODE_EXECUTION_DISABLED, GEOMETRY_FAILED, INVALID_PARAMS, IO_ERROR, NO_DOCUMENT, NOT_FOUND,
+                       BridgeError)
 from .registry import method
 
 _REQUIRED = object()
@@ -164,6 +165,8 @@ def get_selection(params: dict) -> dict:
 
 @method("list_requirements", label="List requirements")
 def list_requirements(params: dict) -> dict:
+    if App.ActiveDocument is None:  # the panel calls this directly, bypassing the dispatcher precheck
+        raise BridgeError(NO_DOCUMENT, "no document is open in FreeCAD")
     part = _resolve(params).Name if params.get("part") else None
     return {"requirements": requirements.list_status(_doc(), part)}
 
@@ -291,9 +294,13 @@ def delete_object(params: dict) -> Outcome:
     obj = _resolve(params)
     name, label = obj.Name, obj.Label
     doc = _doc()
+    # Objects built on this one (e.g. a hand-made Cut/Fusion) must still be valid afterwards; if not,
+    # the dispatcher rolls the delete back instead of committing a broken document.
+    dependents = [o.Name for o in obj.InList]
     dropped = requirements.remove_for_part(doc, name)
     doc.removeObject(name)
-    return Outcome({"deleted": name, "removed_requirements": [r["id"] for r in dropped]}, [], f"Deleted {label}")
+    return Outcome({"deleted": name, "removed_requirements": [r["id"] for r in dropped]}, dependents,
+                   f"Deleted {label}")
 
 
 @method("add_requirement", mutating=True, label="Add requirement")
@@ -358,7 +365,8 @@ def save_document(params: dict) -> Outcome:
     else:
         path = output_dir() / f"{_safe_filename(doc.Label)}.FCStd"
     if path.suffix.lower() != ".fcstd":
-        path = path.with_suffix(".FCStd")
+        # Append, never replace: with_suffix would turn "rev 2.5" into "rev 2.FCStd" and could overwrite it.
+        path = path.with_name(path.name + ".FCStd")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         if doc.FileName and Path(doc.FileName) == path:
@@ -402,6 +410,8 @@ def export(params: dict) -> Outcome:
         path = Path(_string(params, "path")).expanduser()
         if path.is_dir() or not path.suffix:
             path = path / f"{_safe_filename(doc.Label)}{ext}"
+        elif path.suffix.lower() not in {ext, ".stp", ".igs", ".brp"}:
+            path = path.with_name(path.name + ext)  # "rev 2.5" -> "rev 2.5.step", never replace a suffix
     else:
         # Next to the saved .FCStd if there is one (users expect exports beside the project), else the
         # default output folder.

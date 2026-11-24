@@ -92,7 +92,9 @@ def error_text(err: BridgeCallError) -> str:
     hint = err.hint or DEFAULT_HINTS.get(err.code, "")
     if hint:
         lines.append(f"Hint: {hint}")
-    if err.code in ROLLBACK_CODES:
+    if err.details.get("rollback_failed"):
+        lines.append("⚠ The rollback FAILED: the model may be partly changed. Check get_design_state.")
+    elif err.code in ROLLBACK_CODES:
         lines.append("Change was rolled back; the model is unchanged.")
     lines.append(f"(error code {err.code}" + (f", logged as action #{err.action_id})" if err.action_id else ")"))
     return "\n".join(lines)

@@ -104,3 +104,10 @@ def test_requirements_follow_undo_redo_and_delete(plate, doc):
     assert [r["id"] for r in requirements.load(doc)] == ["R1"]
     e = err("set_parameters", part="Plate", values={"thickness": 3})
     assert e["code"] == "REQUIREMENT_VIOLATED"
+
+
+@pytest.mark.parametrize("expr", ["thickness >= " + "9" * 400, "(" * 200 + "thickness" + ")" * 200 + " > 1"])
+def test_pathological_expressions_give_clean_errors(plate, expr):
+    """Huge literals / deep nesting must not escape as INTERNAL errors."""
+    e = err("add_requirement", part="Plate", expr=expr)
+    assert e["code"] in ("INVALID_PARAMS", "REQUIREMENT_VIOLATED")

@@ -49,7 +49,8 @@ def dispatch(method: str, params: dict | None, req_id: Any = None) -> dict:
         known = ", ".join(sorted(registry.METHODS))
         return error_response(req_id, BridgeError(UNKNOWN_METHOD, f"unknown method '{method}'",
                                                   hint=f"Known methods: {known}"))
-    _log_manual_changes()
+    if spec.name not in _QUIET:  # polling calls must stay cheap: no full-document snapshot
+        _log_manual_changes()
     if not spec.mutating:
         return _run_read_only(spec, params, req_id)
     return _run_mutating(spec, params, req_id)
@@ -112,12 +113,11 @@ def _run_mutating(spec: registry.MethodSpec, params: dict, req_id: Any) -> dict:
             doc.commitTransaction()
             in_transaction = False
     except BridgeError as err:
-        _rollback(doc, in_transaction, saved_reqs)
+        err = _rollback(doc, in_transaction, saved_reqs, err)
         _finish(entry, err)
         return error_response(req_id, err, action_id=entry.id)
     except Exception as exc:  # noqa: BLE001
-        _rollback(doc, in_transaction, saved_reqs)
-        err = _internal(exc)
+        err = _rollback(doc, in_transaction, saved_reqs, _internal(exc))
         _finish(entry, err)
         return error_response(req_id, err, action_id=entry.id)
     _remember(App.ActiveDocument)
@@ -187,16 +187,22 @@ def _check_requirements(doc, touched: list[str] | None) -> None:
                           details={"violations": failed})
 
 
-def _rollback(doc, in_transaction: bool, saved_reqs: str | None) -> None:
+def _rollback(doc, in_transaction: bool, saved_reqs: str | None, err: BridgeError) -> BridgeError:
+    """Abort the transaction. Returns the error to report: the original one, or — if the rollback itself
+    failed — an error that says so, so the AI never tells the user "unchanged" when that is not known."""
     if doc is None or not in_transaction:
-        return
+        return err
     try:
         doc.abortTransaction()
         if saved_reqs is not None:
             requirements.restore_raw(doc, saved_reqs)  # belt and braces; abortTransaction already reverts the property
         doc.recompute()
-    except Exception:  # noqa: BLE001 - a failing rollback must not hide the original error
-        pass
+        return err
+    except Exception as exc:  # noqa: BLE001 - keep the original error, but be honest about the state
+        return BridgeError(err.code, f"{err.message} — and undoing the partial change FAILED ({exc})",
+                           hint="The model may be partly changed. Call get_design_state and tell the user; "
+                                "they can use Edit > Undo in FreeCAD.",
+                           details={**err.details, "rollback_failed": True})
 
 
 def _remember(doc) -> None:

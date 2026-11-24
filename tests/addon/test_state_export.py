@@ -57,3 +57,8 @@ def test_bbox_is_exact_after_display_tessellation(doc):
     doc.getObject("Tube").Shape.tessellate(0.5)
     info = ok("get_object_info", part="Tube")
     assert info["bbox"]["x"] == 40 and info["bbox"]["y"] == 40 and info["bbox"]["z"] == 60
+
+
+def test_save_appends_suffix_instead_of_replacing(plate, tmp_path):
+    path = ok("save_document", path=str(tmp_path / "rev 2.5"))["path"]
+    assert path.endswith("rev 2.5.FCStd")

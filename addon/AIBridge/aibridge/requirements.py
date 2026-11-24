@@ -33,9 +33,11 @@ def parse(expr: str) -> ast.Expression:
     """Parse and whitelist-check ``expr``; raises ValueError with a readable reason."""
     if not isinstance(expr, str) or not expr.strip():
         raise ValueError("expr must be a non-empty string such as 'hole_edge_clearance >= 5'")
+    if len(expr) > 300:  # requirements are one-liners; also bounds parser recursion depth
+        raise ValueError("expression is too long (max 300 characters); split it into several requirements")
     try:
         tree = ast.parse(expr.strip(), mode="eval")
-    except SyntaxError as exc:
+    except (SyntaxError, RecursionError, MemoryError) as exc:
         raise ValueError(f"cannot parse expression '{expr}': {exc.msg}") from None
     for node in ast.walk(tree):
         _check_node(node)
@@ -144,7 +146,7 @@ def status(doc, req: dict) -> dict:
                                                           f"for this part"}
         ok = bool(evaluate(tree, values))
         return {**out, "ok": ok, "value_summary": _value_summary(tree, values)}
-    except (ValueError, ZeroDivisionError, TypeError) as exc:
+    except (ValueError, ArithmeticError, TypeError, RecursionError) as exc:
         return {**out, "ok": False, "value_summary": f"cannot evaluate: {exc}"}
 
 

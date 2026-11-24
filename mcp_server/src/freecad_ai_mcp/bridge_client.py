@@ -24,10 +24,15 @@ DEFAULT_PORT = 9890
 MAX_LINE_BYTES = 16 * 1024 * 1024  # base64 screenshots can be a few MB
 
 CONNECT_TIMEOUT = 3.0
-DEFAULT_TIMEOUT = 30.0
+# Longer than the addon's 120 s wait for the FreeCAD main thread, so the client never gives up on a
+# request that FreeCAD will still execute.
+DEFAULT_TIMEOUT = 130.0
 # Methods that may legitimately take long inside FreeCAD (file I/O, rendering, user code).
 LONG_TIMEOUT = 180.0
 LONG_METHODS = frozenset({"export", "save_document", "get_view", "execute_code"})
+# Safe to resend after a dropped connection; anything else might already have changed the model.
+READ_ONLY_METHODS = frozenset({"ping", "get_design_state", "get_object_info", "get_selection",
+                               "list_requirements", "check_requirements", "get_view", "get_activity_log"})
 
 INSTALL_HINT = (
     "Start FreeCAD with the AI Bridge addon enabled (install it once with "
@@ -225,6 +230,13 @@ class BridgeClient:
         return _unwrap(resp, method)
 
     def _call_with_reconnect(self, method: str, params: dict, timeout: float) -> dict:
+        if method not in READ_ONLY_METHODS and self._sock is not None:
+            # A mutating request must never be sent twice. Prove a reused connection is alive with a
+            # cheap ping first (FreeCAD may have restarted); if it is dead, reconnect before sending.
+            try:
+                self._exchange("ping", {}, CONNECT_TIMEOUT)
+            except (OSError, ValueError):
+                self.close()
         try:
             return self._exchange(method, params, timeout)
         except TimeoutError as exc:  # socket.timeout is TimeoutError on 3.10+
@@ -235,9 +247,14 @@ class BridgeClient:
             ) from exc
         except BridgeUnavailable:
             raise
-        except (OSError, ValueError):
-            # Stale connection (FreeCAD restarted) or garbled line: reconnect once and retry.
+        except (OSError, ValueError) as exc:
             self.close()
+            if method not in READ_ONLY_METHODS:
+                raise BridgeUnavailable(
+                    f"The connection to FreeCAD dropped while '{method}' was running ({exc}).",
+                    hint="It may or may not have been applied. Call get_design_state before retrying.",
+                ) from exc
+            # Read-only: reconnect once and retry.
         try:
             return self._exchange(method, params, timeout)
         except BridgeUnavailable:

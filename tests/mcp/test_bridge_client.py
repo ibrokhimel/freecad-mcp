@@ -131,3 +131,25 @@ def test_long_timeout_for_file_and_render_methods(tmp_path):
     assert c._timeout_for("export", None) == LONG_TIMEOUT
     assert c._timeout_for("get_view", None) == LONG_TIMEOUT
     assert c._timeout_for("create_plate", None) == DEFAULT_TIMEOUT
+
+
+def test_mutating_call_is_never_sent_twice_when_connection_drops(fake, client):
+    """FreeCAD may already have applied it: report instead of resending (no duplicate parts)."""
+    def crash(params):
+        raise ConnectionAbortedError("simulated drop after the request arrived")
+
+    fake.handlers["create_box"] = crash
+    client.call("ping")
+    with pytest.raises(BridgeUnavailable) as ei:
+        client.call("create_box", {"length": 1, "width": 1, "height": 1})
+    assert "get_design_state" in ei.value.hint
+    assert sum(r["method"] == "create_box" for r in fake.requests) == 1
+
+
+def test_mutating_call_after_freecad_restart_reconnects_before_sending(fake, client):
+    fake.handlers["create_box"] = lambda p: ok({"name": "Box"}, action_id=3)
+    client.call("ping")
+    fake.restart(new_token="tok-2")
+    resp = client.call("create_box", {"length": 1, "width": 1, "height": 1})
+    assert resp.result["name"] == "Box"
+    assert sum(r["method"] == "create_box" for r in fake.requests) == 1

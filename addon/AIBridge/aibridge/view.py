@@ -6,6 +6,7 @@ view the AI was shown, and nothing else (selection, display mode) is changed.
 from __future__ import annotations
 
 import base64
+import math
 import os
 import tempfile
 
@@ -95,7 +96,8 @@ def _wait_for_camera(view, timeout_s: float = 2.0) -> None:
 
 def _size(params: dict, key: str, default: int) -> int:
     value = params.get(key, default)
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or int(value) != value:
+    if (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+            or int(value) != value):
         raise BridgeError(protocol.INVALID_PARAMS, f"'{key}' must be a whole number of pixels.")
     value = int(value)
     if not MIN_SIZE <= value <= MAX_SIZE:

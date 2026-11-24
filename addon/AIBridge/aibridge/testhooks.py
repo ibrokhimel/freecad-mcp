@@ -10,11 +10,16 @@ from __future__ import annotations
 
 import FreeCAD as App
 
+from . import activity
+from .protocol import AI_PAUSED, BridgeError
 from .registry import method
 
 
 @method("_simulate_user", needs_document=False, label="Simulated user action (test hook)")
 def simulate_user(params: dict) -> dict:
+    # Read-only methods skip the dispatcher's pause check, so honour "Pause AI" here explicitly.
+    if activity.log.paused:
+        raise BridgeError(AI_PAUSED, "AI actions are paused in FreeCAD")
     code = str(params.get("code", ""))
     scope = {"App": App, "doc": App.ActiveDocument}
     if App.GuiUp:

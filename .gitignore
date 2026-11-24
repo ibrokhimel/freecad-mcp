@@ -14,3 +14,4 @@ build/
 *.FCBak
 demo/output/
 .claude/worktrees/
+.venv-fc/

@@ -132,3 +132,15 @@ ask when a request is ambiguous (e.g. "move holes closer" without a distance).
 - Chat UI: **Claude Desktop** as the MCP client, plus our in-FreeCAD "AI Activity" dock panel.
   Rejected for now: in-FreeCAD chat panel (needs an API key and ~4 h more; listed as a next step).
 - Base: **own addon and MCP server**, with neka-nat/freecad-mcp cited as the reference design.
+
+## 12. Build decisions (2026-11-24, before parallel build)
+- Parts are `Part::FeaturePython` objects (`aibridge.parts.AIPart`) with parameters as normal
+  properties, not PartDesign sketch/pad/pocket trees. Why: every recompute rebuilds the shape from
+  parameters, so there are no topological-naming failures (fillets and holes always find their edges);
+  the user can edit the same parameters by hand in the Property editor; validation can explain
+  impossible geometry precisely. Cost: the tree is less "native" than PartDesign.
+- Transport: JSON lines over localhost TCP port 9890 with a token from a discovery file.
+  Full contract: `docs/rpc-contract.md`.
+- Ownership for the parallel build: shared core (`protocol.py`, `registry.py`, `activity.py`) by the
+  integrator; addon transport + GUI (server, panel, screenshot, InitGui, install script) by agent A;
+  modeling ops + dispatcher + requirements + state diff + headless tests by agent B; MCP server by agent C.

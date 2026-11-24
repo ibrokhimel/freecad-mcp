@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>AI Bridge</title>
+  <!-- isometric cube (the model) -->
+  <path d="M28 10 50 21v24L28 56 6 45V21z" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M6 21l22 11 22-11" fill="none" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M28 32v24" stroke="#1e3a8a" stroke-width="2.5"/>
+  <path d="M28 10 50 21 28 32 6 21z" fill="#93c5fd"/>
+  <path d="M28 10 50 21 28 32 6 21z" fill="none" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- spark (the AI) -->
+  <path d="M51 3l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f59e0b" stroke="#92400e" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

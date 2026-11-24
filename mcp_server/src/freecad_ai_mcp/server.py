@@ -364,11 +364,12 @@ def build_server(client: BridgeClient | None = None) -> MCPServer:
         if they were last). Use get_activity_log to see what will be undone."""
         return run("undo", {"steps": steps})
 
-    @tool(EDIT, "Redo")
+    @tool(CREATE, "Redo")  # not idempotent: each call re-applies one more step
     def redo(
         steps: Annotated[int, Field(ge=1, le=50, description="Number of redo steps.")] = 1,
     ) -> CallToolResult:
-        """Redo change(s) previously undone with undo()."""
+        """Re-apply change(s) previously reverted with undo() (like Ctrl+Y), e.g. when the user says "bring it
+        back". Only possible right after undo, before any new change."""
         return run("redo", {"steps": steps})
 
     # ---------------------------------------------------------------------------- files

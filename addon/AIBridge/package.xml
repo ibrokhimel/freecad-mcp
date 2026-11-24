@@ -14,12 +14,14 @@
   <tag>automation</tag>
 
   <content>
-    <other>
+    <!-- Declared as "workbench" because FreeCAD 1.x only runs Init.py/InitGui.py for workbench
+         content entries. It adds no workbench of its own: commands appear in every workbench. -->
+    <workbench>
       <name>AI Bridge</name>
       <description>RPC server, AI Activity dock panel and toolbar (available in every workbench).</description>
       <subdirectory>./</subdirectory>
       <icon>aibridge/resources/aibridge.svg</icon>
       <freecadmin>1.0.0</freecadmin>
-    </other>
+    </workbench>
   </content>
 </package>
